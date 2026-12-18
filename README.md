@@ -2,7 +2,7 @@
 
 ![Sunshine Bot](assets/og-image.png)
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-46%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
+![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-47%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
 
 **A configurable positivity engine that reads your own git history and shares specific, earned praise to keep the team motivated.**
 
@@ -27,16 +27,20 @@ Your team's day is full of negative signal by design: QA reports list defects, b
 
 ## Quick start
 
+The npm package name `sunshine-bot` is pending publish by the owner. Until then, run from the GitHub source:
+
 ```bash
 # Preview against the current repo — writes nothing, posts nothing
-npx sunshine-bot preview
+npx --yes github:Cartooli/sunshine-bot preview
 
 # Create a config you can customize
-npx sunshine-bot init
+npx --yes github:Cartooli/sunshine-bot init
 
 # Run for real: updates SUNSHINE.md (and any channels you've enabled)
-npx sunshine-bot run
+npx --yes github:Cartooli/sunshine-bot run
 ```
+
+After the owner publishes to npm, `npx sunshine-bot …` will work the same way.
 
 Requires Node 18+. Zero runtime dependencies.
 
@@ -110,7 +114,7 @@ Example: enable Slack.
 
 ```bash
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/…"
-npx sunshine-bot run
+npx --yes github:Cartooli/sunshine-bot run
 ```
 
 Here's how the weekly digest lands in a channel ([interactive mock](marketing/slack-preview.html), [raw payload](assets/slack-blocks.example.json)):
@@ -122,7 +126,7 @@ Here's how the weekly digest lands in a channel ([interactive mock](marketing/sl
 | 🔌 | Nina designed a cleaner contract in #41: good API design is invisible until you need it. |
 | 🛡️ | Marco kept users safe in `dd72159`: the bugs you prevent never make the changelog. |
 
-**Setup:** in Slack, create an [Incoming Webhook](https://api.slack.com/messaging/webhooks), copy the URL into the `SLACK_WEBHOOK_URL` env var (or a GitHub Actions secret of that name), and set `channels.slack.enabled: true`.
+**Setup:** Slack posting requires **both** steps — enabling Slack in config (`channels.slack.enabled: true`) **and** setting the webhook secret/env var. In Slack, create an [Incoming Webhook](https://api.slack.com/messaging/webhooks), copy the URL into the `SLACK_WEBHOOK_URL` env var (or a GitHub Actions secret of that name), and enable the channel in `sunshine.config.json`. Setting the webhook alone is not enough while the channel stays disabled.
 
 ## Social preview
 
@@ -132,7 +136,7 @@ A ready-made Open Graph banner lives at [`assets/og-image.png`](assets/og-image.
 
 Copy [`.github/workflows/sunshine.yml`](.github/workflows/sunshine.yml) into any repo. It runs weekly (and on demand), updates `SUNSHINE.md`, commits it, and optionally posts to Slack if you set a `SLACK_WEBHOOK_URL` repo secret. Change the `cron` line to set your cadence.
 
-You can also schedule it however you already run jobs — it's just `npx sunshine-bot run`.
+You can also schedule it however you already run jobs — it's just `npx --yes github:Cartooli/sunshine-bot run` (or `npx sunshine-bot run` once the owner publishes to npm).
 
 ## CLI
 
