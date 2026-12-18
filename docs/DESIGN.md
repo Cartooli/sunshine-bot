@@ -65,6 +65,7 @@ and path signals and a small bank of compliment templates.
 | Category | Reads from | Celebrates |
 |---|---|---|
 | `marketing-copy` | copy/landing/README dirs, "headline", "messaging" | words that sell the work |
+| `reliability` | `fix:` / "bug", "crash", "regression", "broken" | restoring correctness |
 | `api-design` | `api/`, `routes/`, "endpoint", "schema" | clean contracts |
 | `ux` | `components/`, "flow", "onboarding", "empty state" | the felt experience |
 | `visual-design` | `*.css`, `*.scss`, "theme", "ui" | how it looks |

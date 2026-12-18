@@ -2,7 +2,7 @@
 
 ![Sunshine Bot](assets/og-image.png)
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-47%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
+![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-59%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
 
 **A configurable positivity engine that reads your own git history and shares specific, earned praise to keep the team motivated.**
 
@@ -60,7 +60,7 @@ collect git signal  →  classify into categories  →  select exemplars  →  g
 
 Fully configurable. The default taxonomy:
 
-`marketing-copy` · `api-design` · `ux` · `visual-design` · `simplicity` · `progressive-disclosure` · `safety` · `performance` · `docs` · `test-coverage` · `accessibility`
+`marketing-copy` · `reliability` · `api-design` · `ux` · `visual-design` · `simplicity` · `progressive-disclosure` · `safety` · `performance` · `docs` · `test-coverage` · `accessibility`
 
 Each has keyword and file-path signals. Enable, disable, or weight any of them in config.
 

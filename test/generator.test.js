@@ -70,3 +70,54 @@ test('disabled categories produce no compliments', () => {
   const { quiet } = generateDigest(commits, cfg, { now });
   assert.equal(quiet, true);
 });
+
+test('bug-fix commits land in reliability, not API design', () => {
+  const commits = [
+    commit({
+      hash: 'fix9999',
+      subject: 'fix: broken api route crashed',
+      files: [{ path: 'src/api/route.ts', insertions: 4, deletions: 2 }],
+    }),
+  ];
+  const { compliments, quiet } = generateDigest(commits, DEFAULTS, { now });
+  assert.equal(quiet, false);
+  assert.equal(compliments.length, 1);
+  assert.equal(compliments[0].categoryId, 'reliability');
+  assert.notEqual(compliments[0].categoryId, 'api-design');
+  assert.ok(!/cleaner contract|API design/i.test(compliments[0].text));
+});
+
+test('does not append a second (#N) when the subject already contains it', () => {
+  const commits = [
+    commit({
+      hash: 'ddd4444',
+      subject: 'simplify and remove dead code (#123)',
+      pr: 123,
+      insertions: 2,
+      deletions: 90,
+    }),
+  ];
+  const { compliments } = generateDigest(commits, DEFAULTS, { now });
+  assert.ok(compliments.length >= 1);
+  const text = compliments[0].text;
+  const matches = text.match(/\(#[0-9]+\)/g) || [];
+  assert.equal(matches.length, 1, `expected a single (#123), got: ${text}`);
+  assert.ok(text.includes('(#123)'));
+  assert.ok(!/\(#123\).*\(#123\)/.test(text));
+});
+
+test('still cites (#N) via {ref} when the subject has no PR suffix', () => {
+  const commits = [
+    commit({
+      hash: 'eee5555',
+      subject: 'simplify and remove dead code',
+      pr: 77,
+      insertions: 1,
+      deletions: 60,
+    }),
+  ];
+  const { compliments } = generateDigest(commits, DEFAULTS, { now });
+  assert.ok(compliments.length >= 1);
+  assert.ok(compliments[0].text.includes('(#77)'));
+  assert.ok(!compliments[0].subject.includes('(#77)'));
+});

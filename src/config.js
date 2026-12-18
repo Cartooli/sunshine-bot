@@ -12,6 +12,7 @@ export const CHANNELS = ['stdout', 'markdown', 'slack', 'github'];
 // user overrides it. Weight scales a category's match score during selection.
 export const DEFAULT_CATEGORIES = [
   'marketing-copy',
+  'reliability',
   'api-design',
   'ux',
   'visual-design',

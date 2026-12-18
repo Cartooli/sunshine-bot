@@ -43,6 +43,47 @@ export const CATEGORIES = [
     },
   },
   {
+    // Reliability / bug-fix sits above api-design so conventional `fix:` /
+    // crash / regression commits win over incidental keyword hits like "api" or "route".
+    id: 'reliability',
+    label: 'reliability',
+    emoji: '🛠️',
+    keywords: [
+      'fix',
+      'bug',
+      'bugfix',
+      'hotfix',
+      'crash',
+      'crashed',
+      'regression',
+      'broken',
+      'repair',
+      'stabilize',
+      'stability',
+      'unbreak',
+      'workaround',
+      'nullpointer',
+      'segfault',
+      'exception',
+    ],
+    paths: [],
+    shape: (c) => {
+      // Conventional-commit fix types are strong reliability signal even when
+      // the rest of the subject also mentions an API surface being repaired.
+      const subject = (c.subject || '').trim();
+      if (/^(fix|bugfix|hotfix)(\(.+\))?!?:/i.test(subject)) return 2;
+      if (/\b(fix|bug|crash|regression)\b/i.test(subject) && /\b(broken|crash|crashed|regression|hotfix)\b/i.test(subject)) {
+        return 1;
+      }
+      return 0;
+    },
+    templates: {
+      subtle: ['{who} fixed a real problem in {hash} — "{subject}".'],
+      warm: ['{who} restored reliability in {hash} ({ref}): "{subject}". The boring fixes are the ones users feel first.'],
+      effusive: ['🛠️ {who} hunted down a break and fixed it in {hash} — "{subject}". Reliability work like this keeps the whole team moving ({ref}).'],
+    },
+  },
+  {
     id: 'api-design',
     label: 'API design',
     emoji: '🔌',
@@ -174,12 +215,30 @@ export const CATEGORIES = [
 
 export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
+// Strong bug-fix / reliability cues. Used to keep incidental keyword hits
+// (e.g. "api", "route" inside a fix subject) from outranking reliability.
+const RELIABILITY_SIGNAL = /\b(fix|bugfix|hotfix|bug|crash|crashed|regression|broken)\b/i;
+const RELIABILITY_PREFIX = /^(fix|bugfix|hotfix)(\(.+\))?!?:/i;
+
+function looksLikeBugFix(commit) {
+  const subject = (commit.subject || '').trim();
+  const text = `${subject} ${commit.body || ''}`;
+  return RELIABILITY_PREFIX.test(subject) || RELIABILITY_SIGNAL.test(text);
+}
+
 // Score a single commit for a single category. Returns a non-negative number.
 export function scoreCommit(commit, category) {
   const text = `${commit.subject} ${commit.body}`;
-  const keywordScore = kw(text, category.keywords);
+  let keywordScore = kw(text, category.keywords);
   const pathScore = pathHits(commit.files, category.paths) * 0.5;
   const shapeScore = category.shape ? category.shape(commit) : 0;
+
+  // When a commit is clearly a bug-fix, suppress non-reliability categories so
+  // generic surface keywords ("api", "route") cannot steal the compliment.
+  if (category.id !== 'reliability' && looksLikeBugFix(commit)) {
+    keywordScore *= 0.25;
+  }
+
   return keywordScore + pathScore + shapeScore;
 }
 
