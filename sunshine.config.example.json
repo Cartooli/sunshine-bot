@@ -3,6 +3,7 @@
   "tone": "warm",
   "categories": {
     "marketing-copy": true,
+    "reliability": 1.5,
     "api-design": 1.5,
     "ux": true,
     "visual-design": true,

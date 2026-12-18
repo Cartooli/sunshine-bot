@@ -52,3 +52,27 @@ test('unrelated commit scores zero for a category', () => {
   const c = commit({ subject: 'bump dependency versions' });
   assert.equal(scoreCommit(c, cat), 0);
 });
+
+test('fix: broken api route crashed classifies as reliability, not API design', () => {
+  const c = commit({ subject: 'fix: broken api route crashed' });
+  const reliability = scoreCommit(c, CATEGORY_BY_ID.reliability);
+  const api = scoreCommit(c, CATEGORY_BY_ID['api-design']);
+  assert.ok(reliability > 0, 'reliability must match bug-fix signal');
+  assert.ok(reliability > api, `reliability (${reliability}) must outrank api-design (${api})`);
+});
+
+test('crash / regression keywords prefer reliability over incidental api hits', () => {
+  const c = commit({ subject: 'hotfix regression in payment api handler' });
+  const reliability = scoreCommit(c, CATEGORY_BY_ID.reliability);
+  const api = scoreCommit(c, CATEGORY_BY_ID['api-design']);
+  assert.ok(reliability > api);
+});
+
+test('genuine API design commits still score for api-design', () => {
+  const c = commit({
+    subject: 'redesign the users endpoint schema',
+    files: [{ path: 'src/api/users.ts', insertions: 10, deletions: 2 }],
+  });
+  assert.ok(scoreCommit(c, CATEGORY_BY_ID['api-design']) >= 2);
+  assert.equal(scoreCommit(c, CATEGORY_BY_ID.reliability), 0);
+});

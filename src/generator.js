@@ -108,7 +108,11 @@ export function generateDigest(commits, config, { now = new Date() } = {}) {
     const file = representativeFile(commit, cat);
     // {ref} is the PR reference when present, otherwise empty — the commit hash is
     // already named via {hash}, so repeating it as a ref would be redundant.
-    const ref = commit.pr ? `#${commit.pr}` : '';
+    // If the subject already carries "(#N)" (common after squash-merge), skip {ref}
+    // so templates do not append a second identical "(#N)".
+    const prMark = commit.pr != null ? `(#${commit.pr})` : null;
+    const subjectHasPr = Boolean(prMark && commit.subject.includes(prMark));
+    const ref = commit.pr && !subjectHasPr ? `#${commit.pr}` : '';
     const bank = cat.templates[tone] || cat.templates.warm;
     const idx = seededIndex(hashSeed(dayKey + cat.id + commit.hash), bank.length);
     const vars = { who, hash: commit.hash, subject: commit.subject, file: file || 'the change', ref };
