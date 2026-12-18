@@ -104,6 +104,8 @@ async function main() {
     try {
       // Preview fires no channels (only: []) and prints the terminal view itself,
       // so it works even if stdout is disabled in config and never writes/posts.
+      // run() throws on unknown --only channels and when any delivery channel fails,
+      // so those paths exit non-zero via the catch below (not a silent exit 0).
       const { digest, config } = await run({
         cwd: process.cwd(),
         dryRun: isPreview || !!flags['dry-run'],

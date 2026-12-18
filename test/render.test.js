@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  escapeMarkdown,
   renderMarkdownSection,
   renderTerminal,
   renderSlackBlocks,
@@ -101,4 +102,31 @@ test('intro line is shown when configured', () => {
   assert.ok(renderMarkdownSection(digest(), cfg, { now }).includes('Tough sprint'));
   assert.ok(renderTerminal(digest(), cfg, { now, color: false }).includes('Tough sprint'));
   assert.ok(renderGithubComment(digest(), cfg, { now }).includes('Tough sprint'));
+});
+
+test('escapeMarkdown neutralizes raw Markdown and HTML metacharacters', () => {
+  const raw = 'Hello <script> *bold* [link](x) `code`';
+  const escaped = escapeMarkdown(raw);
+  assert.ok(!escaped.includes('<script>'));
+  assert.ok(escaped.includes('&lt;script&gt;') || escaped.includes('\\*'));
+  assert.match(escaped, /\\\*|\\\[|\\`/);
+});
+
+test('markdown rendering escapes untrusted author names and commit subjects', () => {
+  const d = digest({
+    compliments: [
+      {
+        ...digest().compliments[0],
+        who: 'Eve <script>',
+        subject: 'add **evil** [payload](https://evil.example)',
+        text:
+          'Eve <script> chose subtraction in abc1234 (#41): "add **evil** [payload](https://evil.example)".',
+      },
+    ],
+  });
+  const md = renderMarkdownSection(d, DEFAULTS, { now, slug: 'acme/app' });
+  assert.ok(!md.includes('<script>'), 'raw HTML must not appear');
+  assert.ok(!md.includes('**evil**') || md.includes('\\*\\*evil\\*\\*'), 'emphasis must be escaped');
+  assert.ok(md.includes('[`abc1234`](https://github.com/acme/app/commit/abc1234)'));
+  assert.ok(md.includes('[#41](https://github.com/acme/app/pull/41)'));
 });

@@ -65,12 +65,22 @@ export async function run(opts = {}) {
     ? opts.only
     : Object.keys(config.channels).filter((n) => config.channels[n].enabled);
 
+  // Unknown names in --only must fail loudly (not silently skip with exit 0).
+  if (Array.isArray(opts.only)) {
+    const unknown = channelNames.filter((n) => !DELIVERERS[n]);
+    if (unknown.length) {
+      throw new Error(
+        `Unknown channel(s): ${unknown.join(', ')}. Valid channels: ${Object.keys(DELIVERERS).join(', ')}.`,
+      );
+    }
+  }
+
   const ctx = { cwd, dryRun, now, slug, log };
   const results = {};
   for (const name of channelNames) {
-    const channelCfg = config.channels[name];
+    const channelCfg = config.channels[name] || { enabled: true };
     const fn = DELIVERERS[name];
-    if (!channelCfg || !fn) {
+    if (!fn) {
       log(`[${name}] unknown channel — skipped.`);
       continue;
     }
@@ -80,6 +90,12 @@ export async function run(opts = {}) {
       log(`[${name}] error: ${e.message}`);
       results[name] = { error: e.message };
     }
+  }
+
+  const failed = Object.entries(results).filter(([, r]) => r && r.error);
+  if (failed.length) {
+    const detail = failed.map(([n, r]) => `${n}: ${r.error}`).join('; ');
+    throw new Error(`Delivery failed — ${detail}`);
   }
 
   return { digest, results, config, since, slug, commitCount: commits.length };
