@@ -58,11 +58,55 @@ test('markdown channel writes SUNSHINE.md and is idempotent on marker', async ()
     const first = readFileSync(path, 'utf8');
     assert.ok(first.includes('<!-- sunshine:entries -->'));
 
-    // A second run prepends a new section under the marker, not a duplicate header.
+    // A same-day second run replaces today's section (no duplicate dated heading).
     await run({ cwd: dir, only: ['markdown'], since: '2020-01-01', now });
     const second = readFileSync(path, 'utf8');
     assert.equal(second.match(/# ☀️ Sunshine/g).length, 1, 'header appears exactly once');
-    assert.ok(second.match(/## ☀️/g).length >= 2, 'two dated sections');
+    assert.equal(second.match(/## ☀️ 2026-06-13/g).length, 1, 'one same-day section');
+  });
+});
+
+test('markdown same-day updates replace the existing dated section', async () => {
+  await makeRepo(async (dir) => {
+    commit(dir, 'a.js', 'x\n', 'simplify and delete dead code');
+    await run({ cwd: dir, only: ['markdown'], since: '2020-01-01', now });
+    const path = join(dir, 'SUNSHINE.md');
+    const first = readFileSync(path, 'utf8');
+    assert.equal(first.match(/## ☀️ 2026-06-13/g).length, 1);
+
+    // Seed an older section so we can prove only today's section is replaced.
+    writeFileSync(
+      path,
+      first.replace(
+        '<!-- sunshine:entries -->\n\n',
+        '<!-- sunshine:entries -->\n\n## ☀️ 2026-06-12\n\n- older win\n\n',
+      ),
+    );
+
+    await run({ cwd: dir, only: ['markdown'], since: '2020-01-01', now });
+    const second = readFileSync(path, 'utf8');
+    assert.equal(second.match(/## ☀️ 2026-06-13/g).length, 1, 'today appears once');
+    assert.equal(second.match(/## ☀️ 2026-06-12/g).length, 1, 'older section kept');
+    assert.ok(second.includes('older win'));
+  });
+});
+
+test('markdown log path rejecting traversal outside the repo root', async () => {
+  await makeRepo(async (dir) => {
+    commit(dir, 'a.js', 'x\n', 'simplify and delete dead code');
+    writeFileSync(
+      join(dir, 'sunshine.config.json'),
+      JSON.stringify({
+        channels: {
+          stdout: { enabled: false },
+          markdown: { enabled: true, path: '../outside-SUNSHINE.md' },
+        },
+      }),
+    );
+    await assert.rejects(
+      () => run({ cwd: dir, only: ['markdown'], since: '2020-01-01', now }),
+      /escapes repository root/,
+    );
   });
 });
 
@@ -91,18 +135,50 @@ test('an unknown cadence override fails with a clear message', async () => {
   });
 });
 
-test('an unknown channel in only is skipped without throwing', async () => {
+test('an unknown channel in only fails with a clear error', async () => {
   await makeRepo(async (dir) => {
     commit(dir, 'a.js', 'x\n', 'add tests');
-    const logs = [];
-    const result = await run({
-      cwd: dir,
-      only: ['nope'],
-      since: '2020-01-01',
-      now,
-      log: (m) => logs.push(m),
-    });
-    assert.ok(logs.some((l) => /unknown channel/.test(l)));
-    assert.deepEqual(result.results, {});
+    await assert.rejects(
+      () => run({ cwd: dir, only: ['nope'], since: '2020-01-01', now }),
+      /Unknown channel\(s\): nope/,
+    );
+  });
+});
+
+test('delivery failure exits via thrown error (non-zero for the CLI)', async () => {
+  await makeRepo(async (dir) => {
+    commit(dir, 'a.js', 'x\n', 'simplify and delete dead code');
+    // Force the markdown channel to fail by pointing outside the repo root.
+    writeFileSync(
+      join(dir, 'sunshine.config.json'),
+      JSON.stringify({
+        channels: {
+          stdout: { enabled: false },
+          markdown: { enabled: true, path: '../../escape.md' },
+        },
+      }),
+    );
+    await assert.rejects(
+      () => run({ cwd: dir, only: ['markdown'], since: '2020-01-01', now }),
+      /Delivery failed/,
+    );
+  });
+});
+
+test('CLI exits non-zero for an unknown --only channel', async () => {
+  await makeRepo(async (dir) => {
+    commit(dir, 'a.js', 'x\n', 'add tests');
+    const cli = join(process.cwd(), 'bin/sunshine.js');
+    try {
+      execFileSync(process.execPath, [cli, 'run', '--only', 'nope', '--since', '2020-01-01'], {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      assert.fail('expected non-zero exit');
+    } catch (e) {
+      assert.ok(e.status !== 0 && e.status != null);
+      assert.match(String(e.stderr), /Unknown channel/);
+    }
   });
 });

@@ -12,10 +12,13 @@ const RS = '\x1e'; // record separator between commits
 const PRETTY = `${RS}%h${US}%an${US}%ae${US}%ad${US}%s${US}%b${US}`;
 
 function git(args, cwd) {
+  // Pipe stderr so raw git "fatal:" lines never leak to the console when callers
+  // surface a friendlier error (e.g. "Not a git repository").
   return execFileSync('git', args, {
     cwd,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
 }
 

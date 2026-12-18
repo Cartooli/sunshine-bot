@@ -1,7 +1,7 @@
 // Markdown channel: maintain SUNSHINE.md, a running log of wins (newest first).
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, relative, isAbsolute } from 'node:path';
 import { renderMarkdownSection } from '../render.js';
 
 const MARKER = '<!-- sunshine:entries -->';
@@ -14,18 +14,60 @@ const HEADER = [
   '',
 ].join('\n');
 
+function dateLabel(now) {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Resolve the configured log path and ensure it stays inside the repository root.
+ * Rejects `../` traversal and absolute paths that escape `cwd`.
+ */
+export function resolveLogPath(cwd, configured) {
+  const raw = configured || 'SUNSHINE.md';
+  const resolved = resolve(cwd, raw);
+  const rel = relative(cwd, resolved);
+  if (rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(
+      `Markdown log path escapes repository root: "${raw}" resolves outside ${cwd}`,
+    );
+  }
+  return resolved;
+}
+
+/**
+ * Insert or replace today's dated section under the marker.
+ * Same-day re-runs replace the existing `## ☀️ YYYY-MM-DD` section instead of
+ * appending a duplicate.
+ */
+export function upsertMarkdownSection(current, section, now) {
+  const label = dateLabel(now);
+  const heading = `## ☀️ ${label}`;
+  const trimmed = section.trimEnd();
+  const start = current.indexOf(heading);
+
+  if (start !== -1) {
+    const afterHeading = start + heading.length;
+    const next = current.indexOf('\n## ', afterHeading);
+    const end = next === -1 ? current.length : next;
+    const before = current.slice(0, start).replace(/\n+$/, '\n\n');
+    const after = next === -1 ? '\n' : current.slice(end).replace(/^\n*/, '\n\n');
+    return `${before}${trimmed}${after}`;
+  }
+
+  if (current.includes(MARKER)) {
+    return current.replace(MARKER, `${MARKER}\n\n${trimmed}\n`);
+  }
+  return `${HEADER}\n${trimmed}\n\n${current}`;
+}
+
 export function deliver(digest, config, channelCfg, ctx) {
-  const path = resolve(ctx.cwd, channelCfg.path || 'SUNSHINE.md');
+  const path = resolveLogPath(ctx.cwd, channelCfg.path);
   const section = renderMarkdownSection(digest, config, { now: ctx.now, slug: ctx.slug });
 
   let next;
   if (existsSync(path)) {
     const current = readFileSync(path, 'utf8');
-    if (current.includes(MARKER)) {
-      next = current.replace(MARKER, `${MARKER}\n\n${section.trimEnd()}\n`);
-    } else {
-      next = `${HEADER}\n${section.trimEnd()}\n\n${current}`;
-    }
+    next = upsertMarkdownSection(current, section, ctx.now);
   } else {
     next = `${HEADER}\n${section.trimEnd()}\n`;
   }

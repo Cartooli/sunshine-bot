@@ -23,6 +23,27 @@ function escapeRe(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/** Escape untrusted text so it cannot inject raw Markdown or HTML into SUNSHINE.md. */
+export function escapeMarkdown(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/([\\`*_{}[\]()#+\-.!|])/g, '\\$1');
+}
+
+/**
+ * Escape author names and commit subjects inside a compliment line, then linkify
+ * hash / PR refs. Artifact tokens are escaped only after link construction so
+ * the intentional Markdown links stay intact.
+ */
+function sanitizeComplimentText(c) {
+  let text = c.text;
+  if (c.who) text = text.split(c.who).join(escapeMarkdown(c.who));
+  if (c.subject) text = text.split(c.subject).join(escapeMarkdown(c.subject));
+  return text;
+}
+
 // Replace an artifact token (a commit hash or "#123" PR ref) with `replacement`,
 // but only at token boundaries so a "#12" ref never mangles an unrelated "#123"
 // and a short hash never rewrites a coincidental substring of the subject.
@@ -33,7 +54,7 @@ function replaceToken(text, token, replacement) {
 
 // Replace the bare {hash}/{ref} text in a compliment with markdown links.
 function linkifyMarkdown(c, slug) {
-  let text = c.text;
+  let text = sanitizeComplimentText(c);
   const hUrl = commitUrl(slug, c.hash);
   text = replaceToken(text, c.hash, hUrl ? `[\`${c.hash}\`](${hUrl})` : `\`${c.hash}\``);
   if (c.pr) {
