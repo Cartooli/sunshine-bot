@@ -52,7 +52,7 @@ draw.text((118, 420), '"Chose subtraction — deleting code is', font=font("Deja
 draw.text((118, 454), 'underrated craft."', font=font("DejaVuSans.ttf", 25), fill=(255, 255, 255))
 
 # Footer.
-draw.text((90, 575), "github.com/dwellchecker/sunshine-bot",
+draw.text((90, 575), "github.com/Cartooli/sunshine-bot",
           font=font("DejaVuSans.ttf", 25), fill=(255, 231, 194))
 
 img.save("og-image.png")

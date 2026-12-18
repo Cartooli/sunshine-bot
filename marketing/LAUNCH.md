@@ -33,7 +33,9 @@ or run it with no config at all.
 Morale isn't a perk. It's the thing that lets a team keep shipping through the hard
 weeks. Sunshine Bot makes the good work visible again.
 
-`npx sunshine-bot preview`
+Until the owner publishes `sunshine-bot` to npm, install and run from GitHub:
+
+`npx --yes github:Cartooli/sunshine-bot preview`
 
 ---
 
@@ -45,7 +47,7 @@ weeks. Sunshine Bot makes the good work visible again.
 > We built ☀️ Sunshine Bot: it reads your git history and posts specific, earned praise
 > — always citing a real commit. Never hollow.
 >
-> `npx sunshine-bot preview`
+> `npx --yes github:Cartooli/sunshine-bot preview`
 
 ## LinkedIn
 
@@ -66,7 +68,7 @@ weeks. Sunshine Bot makes the good work visible again.
 > *specific* wins from the week's commits to #team-wins — real praise, always linked
 > to the actual change. It only celebrates work that happened; quiet weeks get an
 > honest note. Tune categories/tone in `sunshine.config.json`. Try it now:
-> `npx sunshine-bot preview`
+> `npx --yes github:Cartooli/sunshine-bot preview`
 
 ---
 
