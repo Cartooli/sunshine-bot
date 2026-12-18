@@ -2,7 +2,7 @@
 
 ![Sunshine Bot](assets/og-image.png)
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-59%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
+![license](https://img.shields.io/badge/license-MIT-blue) ![node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen) ![tests](https://img.shields.io/badge/tests-62%20passing-success) ![deps](https://img.shields.io/badge/runtime%20deps-0-blueviolet)
 
 **A configurable positivity engine that reads your own git history and shares specific, earned praise to keep the team motivated.**
 
@@ -134,7 +134,7 @@ A ready-made Open Graph banner lives at [`assets/og-image.png`](assets/og-image.
 
 ## Scheduling (GitHub Action)
 
-Copy [`.github/workflows/sunshine.yml`](.github/workflows/sunshine.yml) into any repo. It runs weekly (and on demand), updates `SUNSHINE.md`, commits it, and optionally posts to Slack if you set a `SLACK_WEBHOOK_URL` repo secret. Change the `cron` line to set your cadence.
+Copy [`.github/workflows/sunshine.yml`](.github/workflows/sunshine.yml) into any repo. It runs weekly (and on demand), updates `SUNSHINE.md`, and commits it. Slack posting requires **both** `channels.slack.enabled: true` in config **and** a `SLACK_WEBHOOK_URL` repo secret — the secret alone is not enough. Change the `cron` line to set your cadence.
 
 You can also schedule it however you already run jobs — it's just `npx --yes github:Cartooli/sunshine-bot run` (or `npx sunshine-bot run` once the owner publishes to npm).
 

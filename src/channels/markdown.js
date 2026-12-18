@@ -1,7 +1,7 @@
 // Markdown channel: maintain SUNSHINE.md, a running log of wins (newest first).
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, realpathSync, lstatSync } from 'node:fs';
+import { resolve, relative, isAbsolute, dirname } from 'node:path';
 import { renderMarkdownSection } from '../render.js';
 
 const MARKER = '<!-- sunshine:entries -->';
@@ -18,19 +18,57 @@ function dateLabel(now) {
   return now.toISOString().slice(0, 10);
 }
 
+function assertInsideRoot(rootReal, candidateReal, raw, { viaSymlink = false } = {}) {
+  const rel = relative(rootReal, candidateReal);
+  if (rel.startsWith('..') || isAbsolute(rel)) {
+    const via = viaSymlink ? ' (via symlink)' : '';
+    throw new Error(
+      `Markdown log path escapes repository root: "${raw}" resolves outside ${rootReal}${via}`,
+    );
+  }
+}
+
 /**
  * Resolve the configured log path and ensure it stays inside the repository root.
- * Rejects `../` traversal and absolute paths that escape `cwd`.
+ * Rejects `../` traversal, absolute paths that escape `cwd`, and symlinks
+ * (the target file or an ancestor directory) whose real path leaves the repo.
  */
 export function resolveLogPath(cwd, configured) {
   const raw = configured || 'SUNSHINE.md';
-  const resolved = resolve(cwd, raw);
-  const rel = relative(cwd, resolved);
-  if (rel.startsWith('..') || isAbsolute(rel)) {
+  const rootReal = realpathSync(cwd);
+  const resolved = resolve(rootReal, raw);
+
+  const logicalRel = relative(rootReal, resolved);
+  if (logicalRel.startsWith('..') || isAbsolute(logicalRel)) {
     throw new Error(
-      `Markdown log path escapes repository root: "${raw}" resolves outside ${cwd}`,
+      `Markdown log path escapes repository root: "${raw}" resolves outside ${rootReal}`,
     );
   }
+
+  if (existsSync(resolved)) {
+    // lstat detects a symlink without following it; realpath follows to the
+    // final destination. Reject when that destination leaves the repo — otherwise
+    // writeFileSync would follow the link and write outside the root.
+    const viaSymlink = lstatSync(resolved).isSymbolicLink();
+    assertInsideRoot(rootReal, realpathSync(resolved), raw, { viaSymlink });
+    return resolved;
+  }
+
+  // Target does not exist yet: resolve the nearest existing ancestor so a
+  // symlinked directory outside the repo cannot be used as a write escape.
+  let ancestor = dirname(resolved);
+  while (!existsSync(ancestor)) {
+    const parent = dirname(ancestor);
+    if (parent === ancestor) break;
+    ancestor = parent;
+  }
+  if (existsSync(ancestor)) {
+    const ancestorReal = realpathSync(ancestor);
+    const suffix = relative(ancestor, resolved);
+    const finalReal = resolve(ancestorReal, suffix);
+    assertInsideRoot(rootReal, finalReal, raw);
+  }
+
   return resolved;
 }
 
