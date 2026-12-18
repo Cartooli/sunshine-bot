@@ -1,6 +1,8 @@
 # Sunshine Bot — scheduled team positivity.
 # Drop this file into any repo (.github/workflows/sunshine.yml) to run on a cadence.
-# By default it updates SUNSHINE.md and commits it. Slack posting is opt-in via a secret.
+# By default it updates SUNSHINE.md and commits it.
+# Slack posting requires BOTH channels.slack.enabled: true in sunshine.config.json
+# AND the SLACK_WEBHOOK_URL secret below — the secret alone is not enough.
 
 name: Sunshine
 
@@ -29,7 +31,8 @@ jobs:
 
       - name: Generate sunshine
         env:
-          # Optional: set this repo secret to also post to Slack. Leave unset to skip.
+          # Optional Slack: also set channels.slack.enabled: true in sunshine.config.json.
+          # Leave unset (and keep Slack disabled in config) to skip posting.
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         # Run the checked-out source (not npx @latest) so the Action matches this repo.
         run: node bin/sunshine.js run --cadence weekly
